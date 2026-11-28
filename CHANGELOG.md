@@ -9,7 +9,7 @@
 - When you switch to TubeDeck with a link on the clipboard, it offers to add it (Settings → Downloads, on by default). The clipboard is only read at that moment.
 - Open file button on finished downloads (queue and History) to play the file in your default app.
 - A Windows notification when all downloads are done while TubeDeck is in the background (Settings → Downloads, on by default).
-- The TubeDeck button on the Windows taskbar shows overall download progress: green while downloading, yellow when everything is paused, red after a failure until you open TubeDeck.
+- The TubeDeck button on the Windows taskbar shows overall download progress: in your Windows accent colour while downloading (blue by default on Windows 11, green on Windows 10), yellow when everything is paused, red after a failure until you open TubeDeck.
 - Adding a video you already downloaded in the same format (or that is still in the queue) asks first: add only the new ones, download again, or cancel. YouTube links count as the same video in any form (youtu.be, shorts, playlist links).
 
 ### Fixed
