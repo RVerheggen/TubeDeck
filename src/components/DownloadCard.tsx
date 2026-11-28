@@ -1,6 +1,7 @@
 import { CirclePlay, FileText, Film, FolderOpen, GripVertical, Music, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, errorMessage, inDesktop, openFile, revealInExplorer } from "../lib/api";
+import { QUEUE_DRAG_TYPE } from "../lib/drop";
 import { formatBytes, formatEta, formatSpeed, shortUrl } from "../lib/format";
 import type { Job, JobStatus } from "../lib/types";
 import { useAppStore } from "../store/useAppStore";
@@ -17,7 +18,7 @@ const STATUS_LABEL: Record<JobStatus, string> = {
 };
 
 const RUNNING: JobStatus[] = ["starting", "downloading", "processing"];
-export const DRAG_TYPE = "application/x-tubedeck-job";
+export const DRAG_TYPE = QUEUE_DRAG_TYPE;
 
 /** Seconds until `at` (epoch ms), re-rendering every second while in the future. */
 function useCountdown(at: number | null): number | null {

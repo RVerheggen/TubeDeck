@@ -5,12 +5,14 @@ import { LogViewer } from "./components/LogViewer";
 import { AppUpdateDialog } from "./components/AppUpdate";
 import { useDoneNotification } from "./lib/notify";
 import { useTaskbarProgress } from "./lib/taskbar";
+import { useDropLinks } from "./lib/drop";
 import { DuplicateDialog } from "./components/DuplicateDialog";
 import { PlaylistPicker } from "./components/PlaylistPicker";
 import { PresetList } from "./components/PresetList";
 import { Sidebar } from "./components/Sidebar";
 import { Toasts } from "./components/Toasts";
-import { inDesktop } from "./lib/api";
+import { Link2 } from "lucide-react";
+import { errorMessage, inDesktop } from "./lib/api";
 import type { Theme, ViewId } from "./lib/types";
 import { useAppStore } from "./store/useAppStore";
 import { ConfigureView } from "./views/ConfigureView";
@@ -41,6 +43,25 @@ function useResolvedTheme(theme: Theme | undefined) {
   }, [theme]);
 }
 
+/** Links (or .txt / .url files) dropped anywhere on the window are added like pasted ones. */
+async function onDroppedLinks(links: string[], skipped: string[]) {
+  const { submitUrls, toast, setView, setUrlDraft, urlDraft } = useAppStore.getState();
+  if (links.length === 0) {
+    toast("error", skipped.length ? `No links found. TubeDeck reads links from .txt and .url files, not ${skipped[0]}.` : "No links found in what you dropped.");
+    return;
+  }
+  setView("downloads");
+  try {
+    const invalid = await submitUrls(links.join(String.fromCharCode(10)));
+    if (invalid.length) {
+      setUrlDraft([urlDraft.trim(), ...invalid.map((p) => p.url)].filter(Boolean).join(String.fromCharCode(10)));
+      toast("error", `${invalid.length} invalid URL${invalid.length > 1 ? "s" : ""} kept in the box: ${invalid[0].error}`);
+    }
+  } catch (e) {
+    toast("error", errorMessage(e));
+  }
+}
+
 export default function App() {
   const init = useAppStore((s) => s.init);
   const ready = useAppStore((s) => s.ready);
@@ -56,6 +77,7 @@ export default function App() {
   useResolvedTheme(settings?.theme);
   useTaskbarProgress(jobs);
   useDoneNotification(jobs, settings?.notifyWhenDone ?? true);
+  const dragOver = useDropLinks(onDroppedLinks);
 
   if (!ready) {
     return <div className="splash">Loading TubeDeck…</div>;
@@ -89,6 +111,15 @@ export default function App() {
       <PlaylistPicker />
       <AppUpdateDialog />
       <DuplicateDialog />
+      {dragOver && (
+        <div className="drop-overlay" aria-hidden="true">
+          <div>
+            <Link2 size={28} />
+            <strong>Drop to add</strong>
+            <span>Links, or .txt and .url files with links</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
