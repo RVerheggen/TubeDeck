@@ -63,7 +63,7 @@ export function DuplicateDialog() {
           <button className="secondary-button" onClick={() => void resolve("cancel")}>
             Cancel
           </button>
-          <button className="secondary-button" onClick={() => void resolve("all")}>
+          <button className={all ? "primary-button" : "secondary-button"} onClick={() => void resolve("all")}>
             Download {all ? (one ? "again" : "all again") : "all anyway"}
           </button>
           {!all && (

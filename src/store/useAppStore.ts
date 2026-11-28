@@ -326,7 +326,12 @@ export const useAppStore = create<AppState>((set, get) => {
     resolveDuplicates: async (choice) => {
       const d = get().duplicates;
       set({ duplicates: null });
-      if (!d || choice === "cancel") return;
+      if (!d) return;
+      if (choice === "cancel") {
+        // Give the links back so nothing typed or pasted is lost.
+        if (!get().urlDraft.trim()) set({ urlDraft: d.urls.join("\n") });
+        return;
+      }
       const seen = new Set(d.existing.map((e) => e.url));
       const urls = choice === "all" ? d.urls : d.urls.filter((u) => !seen.has(u));
       if (urls.length) await get().enqueue(urls, d.overrides, true);
