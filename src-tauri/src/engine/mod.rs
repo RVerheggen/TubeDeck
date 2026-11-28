@@ -707,7 +707,7 @@ impl Engine {
     /// Take jobs out of the queue. Finished jobs move to history; jobs that never finished
     /// (queued, paused) are deleted along with their partial files and log.
     pub fn remove(&self, ids: &[String]) -> Result<(), String> {
-        let (archive, delete): (Vec<String>, Vec<String>) = {
+        let (archive, delete, final_states): (Vec<String>, Vec<String>, Vec<(Job, usize)>) = {
             let mut inner = self.lock();
             if let Some(id) = ids.iter().find(|id| inner.running.contains_key(*id)) {
                 return Err(format!("Job {id} is still running; cancel it first"));
@@ -721,6 +721,9 @@ impl Engine {
             let split = (
                 finished.iter().map(|j| j.id.clone()).collect(),
                 unfinished.iter().map(|j| j.id.clone()).collect(),
+                // The batched writer may not have saved the final state yet (a job cleared
+                // right after it finished); save it now so history gets "completed".
+                finished.iter().map(|j| ((*j).clone(), 0)).collect(),
             );
             inner.jobs.retain(|j| !set.contains(&j.id));
             for id in ids {
@@ -729,6 +732,7 @@ impl Engine {
             }
             split
         };
+        self.db.upsert_jobs(&final_states)?;
         self.db.archive_jobs(&archive)?;
         self.db.delete_jobs(&delete)?;
         for id in ids {

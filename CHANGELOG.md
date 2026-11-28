@@ -10,6 +10,9 @@
 - The TubeDeck button on the Windows taskbar shows overall download progress: green while downloading, yellow when everything is paused, red after a failure until you open TubeDeck.
 - Adding a video you already downloaded in the same format (or that is still in the queue) asks first: add only the new ones, download again, or cancel. YouTube links count as the same video in any form (youtu.be, shorts, playlist links).
 
+### Fixed
+- A download removed or cleared from the queue right after it finished could be saved to history as still running, so it never appeared in History.
+
 ### Releases
 - Publishing a release no longer starts a second, failing release run. Releases are started only with Actions → Release → Run workflow.
 
