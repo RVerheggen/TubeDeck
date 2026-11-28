@@ -33,6 +33,9 @@ export interface DownloadOptions {
   filenameTemplate: string;
   trimFilenames: number | null;
   extraArgs: string;
+  /** Only download part of the video ("90", "1:30", "1:02:03"); both empty = whole video. */
+  clipStart: string;
+  clipEnd: string;
 }
 
 export type Theme = "system" | "dark" | "light";

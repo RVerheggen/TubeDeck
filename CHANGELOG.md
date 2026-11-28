@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Configure → Only download part: download just a section of a video (for example 1:30 to 2:30), cut at exactly those times and saved as "Title [id] (clip 1m30s-2m30s)". A tag on the Downloads page shows when it is set.
 - When you switch to TubeDeck with a link on the clipboard, it offers to add it (Settings → Downloads, on by default). The clipboard is only read at that moment.
 - Open file button on finished downloads (queue and History) to play the file in your default app.
 - A Windows notification when all downloads are done while TubeDeck is in the background (Settings → Downloads, on by default).

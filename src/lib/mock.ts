@@ -80,6 +80,8 @@ export const defaultOptions: DownloadOptions = {
   filenameTemplate: "%(title)s [%(id)s].%(ext)s",
   trimFilenames: 180,
   extraArgs: "",
+  clipStart: "",
+  clipEnd: "",
 };
 
 let settings: Settings = {

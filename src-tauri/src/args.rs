@@ -209,6 +209,24 @@ pub fn user_args(
         SponsorBlock::Remove => push(&mut a, "--sponsorblock-remove", Some("default")),
     }
 
+    // --- Part of the video ------------------------------------------------------------
+    match opts.clip() {
+        Ok(None) => {}
+        Ok(Some(_)) => {
+            push(
+                &mut a,
+                "--download-sections",
+                opts.clip_section().as_deref(),
+            );
+            // Cut exactly at the chosen times (re-encodes around the cuts).
+            push(&mut a, "--force-keyframes-at-cuts", None);
+        }
+        Err(e) => warnings.push(Warning::new(
+            Level::Warn,
+            format!("Part of the video: {e}. Downloading the whole video."),
+        )),
+    }
+
     // --- Playlist ---------------------------------------------------------------------
     if opts.no_playlist {
         push(&mut a, "--no-playlist", None);
@@ -275,6 +293,16 @@ pub fn user_args(
             "The filename template is an absolute path, so the output folder is ignored.",
         ));
     }
+    // A clip gets its own name, e.g. "Title [id] (clip 1m30s-2m30s).mp4", so it doesn't
+    // collide with (or get skipped because of) the full download.
+    let clipped;
+    let template = match (opts.clip_label(), template.strip_suffix(".%(ext)s")) {
+        (Some(label), Some(stem)) => {
+            clipped = format!("{stem} ({label}).%(ext)s");
+            clipped.as_str()
+        }
+        _ => template,
+    };
     push(&mut a, "-o", Some(template));
     if let Some(n) = opts.trim_filenames.filter(|n| *n > 0) {
         push(&mut a, "--trim-filenames", Some(&n.to_string()));
@@ -586,6 +614,35 @@ mod tests {
                 "--embed-subs"
             ])[..]
         );
+    }
+
+    #[test]
+    fn clip_downloads_a_section_under_its_own_name() {
+        let o = DownloadOptions {
+            clip_start: "1:30".into(),
+            clip_end: "2:30".into(),
+            ..Default::default()
+        };
+        let (a, w) = args_of(&o);
+        assert!(w.is_empty(), "{w:?}");
+        let i = a.iter().position(|x| x == "--download-sections").unwrap();
+        assert_eq!(a[i + 1], "*90-150");
+        assert!(a.contains(&"--force-keyframes-at-cuts".to_string()));
+        let o_idx = a.iter().position(|x| x == "-o").unwrap();
+        assert_eq!(
+            a[o_idx + 1],
+            "%(title)s [%(id)s] (clip 1m30s-2m30s).%(ext)s"
+        );
+
+        // Invalid times: whole video, with a warning.
+        let bad = DownloadOptions {
+            clip_start: "3:00".into(),
+            clip_end: "1:00".into(),
+            ..Default::default()
+        };
+        let (a, w) = args_of(&bad);
+        assert!(!a.contains(&"--download-sections".to_string()));
+        assert!(w.iter().any(|w| w.message.contains("end time")));
     }
 
     #[test]

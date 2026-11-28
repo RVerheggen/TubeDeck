@@ -179,6 +179,104 @@ pub struct DownloadOptions {
     pub filename_template: String,
     pub trim_filenames: Option<u32>,
     pub extra_args: String,
+    /// Only download part of the video: start and end times ("90", "1:30", "1:02:03").
+    /// Both empty = the whole video; an empty end = until the end.
+    pub clip_start: String,
+    pub clip_end: String,
+}
+
+/// Seconds from "90", "1:30", "1:02:03" or "1:30.5"; None when not a time.
+pub fn parse_time(s: &str) -> Option<f64> {
+    let parts: Vec<&str> = s.trim().split(':').collect();
+    if parts.is_empty() || parts.len() > 3 || parts.iter().any(|p| p.trim().is_empty()) {
+        return None;
+    }
+    let (last, rest) = parts.split_last()?;
+    let mut secs: f64 = 0.0;
+    for p in rest {
+        let n: u32 = p.trim().parse().ok()?;
+        secs = secs * 60.0 + f64::from(n);
+    }
+    let tail: f64 = last.trim().parse().ok()?;
+    if !tail.is_finite() || tail < 0.0 || (!rest.is_empty() && tail >= 60.0) {
+        return None;
+    }
+    Some(secs * 60.0 + tail)
+}
+
+/// "1h02m03s", "1m30s", "45s" (for file names).
+pub fn time_label(secs: f64) -> String {
+    let whole = secs.floor() as u64;
+    let frac = secs - whole as f64;
+    let (h, m, s) = (whole / 3600, whole / 60 % 60, whole % 60);
+    let s = if frac >= 0.05 {
+        format!("{:.1}", s as f64 + frac)
+    } else {
+        s.to_string()
+    };
+    match (h, m) {
+        (0, 0) => format!("{s}s"),
+        (0, m) => format!("{m}m{s:0>2}s"),
+        (h, m) => format!("{h}h{m:02}m{s:0>2}s"),
+    }
+}
+
+fn secs_arg(secs: f64) -> String {
+    let s = format!("{secs:.3}");
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+impl DownloadOptions {
+    /// The part to download as (start, end) seconds, None for the whole video, or why the
+    /// clip times are not usable.
+    pub fn clip(&self) -> Result<Option<(f64, Option<f64>)>, String> {
+        let (start, end) = (self.clip_start.trim(), self.clip_end.trim());
+        if start.is_empty() && end.is_empty() {
+            return Ok(None);
+        }
+        let s = if start.is_empty() {
+            0.0
+        } else {
+            parse_time(start)
+                .ok_or_else(|| format!("\"{start}\" is not a time (examples: 90, 1:30, 1:02:03)"))?
+        };
+        let e =
+            if end.is_empty() {
+                None
+            } else {
+                Some(parse_time(end).ok_or_else(|| {
+                    format!("\"{end}\" is not a time (examples: 90, 1:30, 1:02:03)")
+                })?)
+            };
+        if let Some(e) = e
+            && e <= s
+        {
+            return Err("the end time must be after the start time".into());
+        }
+        if s == 0.0 && e.is_none() {
+            return Ok(None);
+        }
+        Ok(Some((s, e)))
+    }
+
+    /// yt-dlp --download-sections value, e.g. "*90-150" or "*90-inf".
+    pub fn clip_section(&self) -> Option<String> {
+        let (s, e) = self.clip().ok()??;
+        Some(format!(
+            "*{}-{}",
+            secs_arg(s),
+            e.map(secs_arg).unwrap_or_else(|| "inf".into())
+        ))
+    }
+
+    /// Added to file names so a clip doesn't collide with the full download.
+    pub fn clip_label(&self) -> Option<String> {
+        let (s, e) = self.clip().ok()??;
+        Some(match e {
+            Some(e) => format!("clip {}-{}", time_label(s), time_label(e)),
+            None => format!("from {}", time_label(s)),
+        })
+    }
 }
 
 impl Default for DownloadOptions {
@@ -206,6 +304,8 @@ impl Default for DownloadOptions {
             filename_template: DEFAULT_FILENAME_TEMPLATE.into(),
             trim_filenames: Some(180),
             extra_args: String::new(),
+            clip_start: String::new(),
+            clip_end: String::new(),
         }
     }
 }
@@ -232,5 +332,49 @@ mod tests {
         assert!(json.get("videoCodec").is_some());
         assert!(json.get("cookiesFromBrowser").is_some());
         assert_eq!(json["quality"], "best");
+    }
+
+    #[test]
+    fn parses_times() {
+        assert_eq!(parse_time("90"), Some(90.0));
+        assert_eq!(parse_time("1:30"), Some(90.0));
+        assert_eq!(parse_time(" 1:02:03 "), Some(3723.0));
+        assert_eq!(parse_time("0:05.5"), Some(5.5));
+        assert_eq!(parse_time("75:00"), Some(4500.0));
+        for bad in ["", "abc", "1:", ":30", "1:60", "1:2:3:4", "-5", "1:-2"] {
+            assert_eq!(parse_time(bad), None, "{bad:?}");
+        }
+        assert_eq!(time_label(45.0), "45s");
+        assert_eq!(time_label(90.0), "1m30s");
+        assert_eq!(time_label(3723.0), "1h02m03s");
+        assert_eq!(time_label(5.5), "5.5s");
+    }
+
+    #[test]
+    fn clip_ranges() {
+        let clip = |s: &str, e: &str| DownloadOptions {
+            clip_start: s.into(),
+            clip_end: e.into(),
+            ..Default::default()
+        };
+        assert_eq!(clip("", "").clip(), Ok(None));
+        assert_eq!(clip("0", "").clip(), Ok(None));
+        assert_eq!(
+            clip("1:30", "2:30").clip_section().as_deref(),
+            Some("*90-150")
+        );
+        assert_eq!(clip("1:30", "").clip_section().as_deref(), Some("*90-inf"));
+        assert_eq!(
+            clip("", "0:10.25").clip_section().as_deref(),
+            Some("*0-10.25")
+        );
+        assert_eq!(
+            clip("1:30", "2:30").clip_label().as_deref(),
+            Some("clip 1m30s-2m30s")
+        );
+        assert_eq!(clip("1:30", "").clip_label().as_deref(), Some("from 1m30s"));
+        assert!(clip("2:00", "1:00").clip().is_err());
+        assert!(clip("soon", "").clip().is_err());
+        assert_eq!(clip("x", "").clip_section(), None);
     }
 }

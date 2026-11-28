@@ -1,4 +1,4 @@
-import { Film, Music, SlidersHorizontal } from "lucide-react";
+import { Film, Music, Scissors, SlidersHorizontal, X } from "lucide-react";
 import type { AudioFormat, Container, Quality, SponsorBlock, Subtitles, VideoCodec } from "../lib/types";
 import { useAppStore, useOptions } from "../store/useAppStore";
 import { Field, Panel, Segmented, Select, Toggle } from "./ui";
@@ -100,6 +100,23 @@ export function ConfigPanel() {
         )}
         <Field label="SponsorBlock">
           <Select value={o.sponsorBlock} onChange={(sponsorBlock) => set({ sponsorBlock })} options={SPONSOR} />
+        </Field>
+        <Field
+          label="Only download part"
+          hint="Leave empty for the whole video. Times like 90, 1:30 or 1:02:03; an empty end means until the end. Applies to every download until you clear it."
+          wide
+        >
+          <div className="clip-inputs">
+            <Scissors size={15} />
+            <input value={o.clipStart} onChange={(e) => set({ clipStart: e.target.value })} placeholder="From 0:00" aria-label="Start time" spellCheck={false} />
+            <span>to</span>
+            <input value={o.clipEnd} onChange={(e) => set({ clipEnd: e.target.value })} placeholder="the end" aria-label="End time" spellCheck={false} />
+            {(o.clipStart || o.clipEnd) && (
+              <button type="button" className="icon-button" title="Whole video" aria-label="Clear the times" onClick={() => set({ clipStart: "", clipEnd: "" })}>
+                <X size={14} />
+              </button>
+            )}
+          </div>
         </Field>
       </div>
 

@@ -11,6 +11,9 @@ export function optionsSummary(o: DownloadOptions): string[] {
     chips.push("Audio only");
     chips.push(o.audioFormat === "best" ? "Original format" : o.audioFormat.toUpperCase());
   }
+  if (o.clipStart.trim() || o.clipEnd.trim()) {
+    chips.push(o.clipEnd.trim() ? `Part ${o.clipStart.trim() || "0:00"}–${o.clipEnd.trim()}` : `From ${o.clipStart.trim()}`);
+  }
   if (o.subtitles !== "none") chips.push(o.subtitles === "embed" ? "Subs embedded" : "Subs as files");
   if (o.sponsorBlock !== "off") chips.push(o.sponsorBlock === "mark" ? "SponsorBlock chapters" : "SponsorBlock cut");
   if (o.cookiesFromBrowser) chips.push(`Cookies: ${o.cookiesFromBrowser}`);

@@ -60,9 +60,14 @@ pub fn video_key(url: &str) -> String {
 /// Options that change which file comes out. Two downloads with the same key produce the
 /// same kind of file (an MP4 and an MP3 of one video are different downloads).
 pub fn format_key(o: &DownloadOptions) -> String {
-    match o.mode {
+    let kind = match o.mode {
         Mode::Audio => format!("audio:{:?}", o.audio_format),
         Mode::Video => format!("video:{:?}:{:?}", o.container, o.quality),
+    };
+    // A clip is a different file than the whole video (or another clip).
+    match o.clip_section() {
+        Some(section) => format!("{kind}|{section}"),
+        None => kind,
     }
 }
 
