@@ -6,6 +6,7 @@ mod diagnostics;
 mod engine;
 mod installer;
 mod jsonfile;
+mod library;
 mod options;
 mod presets;
 mod settings;
@@ -136,6 +137,7 @@ pub fn run() {
             commands::take_update_notice,
             commands::reveal_path,
             commands::app_changelog,
+            commands::find_existing,
         ])
         .build(tauri::generate_context!())
         .expect("error while building TubeDeck");

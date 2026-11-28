@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Adding a video you already downloaded in the same format (or that is still in the queue) asks first: add only the new ones, download again, or cancel. YouTube links count as the same video in any form (youtu.be, shorts, playlist links).
+
 ### Releases
 - Publishing a release no longer starts a second, failing release run. Releases are started only with Actions → Release → Run workflow.
 

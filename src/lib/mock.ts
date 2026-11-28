@@ -187,6 +187,18 @@ export async function mock<T>(cmd: string, args?: Record<string, unknown>): Prom
     }
     case "read_app_log":
       return r({ path: "(browser preview)", lines: [] });
+    case "find_existing": {
+      // Simplified: same URL and same mode/format, completed or still queued.
+      const o = a.options as DownloadOptions;
+      const fmt = (x: DownloadOptions) => (x.mode === "audio" ? `a:${x.audioFormat}` : `v:${x.container}:${x.quality}`);
+      const found = (a.urls as string[]).flatMap((url) => {
+        const j = [...jobs].reverse().find((j) => j.url === url && fmt(j.options) === fmt(o) && j.status !== "failed" && j.status !== "canceled");
+        if (!j) return [];
+        const inQueue = !["completed", "failed", "canceled"].includes(j.status);
+        return [{ url, jobId: j.id, title: j.title, status: j.status, finishedAt: j.finishedAt, outputPath: j.outputPath, inQueue }];
+      });
+      return found as T;
+    }
     case "enqueue_jobs": {
       const created: Job[] = (a.urls as string[]).map((url) => ({
         id: `m${++seq}`,

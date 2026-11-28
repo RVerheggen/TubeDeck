@@ -239,6 +239,17 @@ export type ProbeResult =
       entries: ProbeEntry[];
     };
 
+/** An earlier (or queued) download of a URL being added, with the same output format. */
+export interface Existing {
+  url: string;
+  jobId: string;
+  title: string | null;
+  status: JobStatus;
+  finishedAt: number | null;
+  outputPath: string | null;
+  inQueue: boolean;
+}
+
 export interface PlaylistRequest {
   playlistId: string | null;
   title: string;

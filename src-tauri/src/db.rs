@@ -297,6 +297,19 @@ impl Db {
         Ok(raw.and_then(|s| serde_json::from_str(&s).ok()))
     }
 
+    /// Completed jobs in the history (not in the queue), for duplicate detection.
+    pub fn completed_history(&self) -> DbResult<Vec<Job>> {
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare("SELECT data FROM jobs WHERE archived = 1 AND status = 'completed'")
+            .map_err(err)?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0)).map_err(err)?;
+        Ok(rows
+            .filter_map(|r| r.ok())
+            .filter_map(|s| serde_json::from_str::<Job>(&s).ok())
+            .collect())
+    }
+
     /// Ids of all finished jobs that are archived (not in the queue).
     pub fn archived_finished_ids(&self) -> DbResult<Vec<String>> {
         let conn = self.conn();

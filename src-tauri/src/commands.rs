@@ -11,7 +11,7 @@ use crate::{
         runner,
     },
     installer::{self, Component, UpdateInfo},
-    jsonfile,
+    jsonfile, library,
     options::Browser,
     options::DownloadOptions,
     presets::{self, Preset},
@@ -149,6 +149,19 @@ pub fn enqueue_jobs(
     preset_name: Option<String>,
 ) -> CmdResult<Vec<Job>> {
     engine.enqueue(urls, options, preset_name)
+}
+
+/// Earlier downloads (or queued ones) of these URLs with the same output format.
+#[tauri::command]
+pub fn find_existing(
+    state: State<'_, AppState>,
+    engine: State<'_, Arc<Engine>>,
+    urls: Vec<String>,
+    options: DownloadOptions,
+) -> CmdResult<Vec<library::Existing>> {
+    let mut jobs = engine.list();
+    jobs.extend(state.db.completed_history()?);
+    Ok(library::find_existing(&jobs, &urls, &options))
 }
 
 #[tauri::command]

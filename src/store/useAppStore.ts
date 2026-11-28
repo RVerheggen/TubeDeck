@@ -8,6 +8,7 @@ import type {
   UpdateInfo,
   DownloadOptions,
   EngineStatus,
+  Existing,
   Job,
   Preset,
   Settings,
@@ -44,6 +45,8 @@ interface AppState {
   appUpdateDialog: boolean;
   jobs: Job[];
   toasts: Toast[];
+  /** URLs being added that were downloaded before (or are queued) with the same format. */
+  duplicates: { urls: string[]; existing: Existing[]; overrides?: Partial<DownloadOptions> } | null;
 
   init: () => Promise<void>;
   setView: (view: ViewId) => void;
@@ -55,7 +58,10 @@ interface AppState {
   updatePreset: (preset: Preset) => Promise<void>;
   deletePreset: (id: string) => Promise<void>;
   refreshEngine: () => Promise<void>;
-  enqueue: (urls: string[], overrides?: Partial<DownloadOptions>) => Promise<void>;
+  /** Add URLs to the queue; asks first when some were downloaded before (unless `force`). */
+  enqueue: (urls: string[], overrides?: Partial<DownloadOptions>, force?: boolean) => Promise<void>;
+  /** Answer the "already downloaded" question. */
+  resolveDuplicates: (choice: "skip" | "all" | "cancel") => Promise<void>;
   openPicker: (urls: string[]) => void;
   install: (component: Component) => Promise<void>;
   checkUpdates: () => Promise<void>;
@@ -134,6 +140,7 @@ export const useAppStore = create<AppState>((set, get) => {
     appUpdateDialog: false,
     jobs: [],
     toasts: [],
+    duplicates: null,
 
     init: async () => {
       // React StrictMode runs effects twice in development; subscribe only once.
@@ -294,17 +301,36 @@ export const useAppStore = create<AppState>((set, get) => {
       }
     },
 
-    enqueue: async (urls, overrides) => {
+    enqueue: async (urls, overrides, force = false) => {
       const s = get().settings;
       if (!s || urls.length === 0) return;
+      const options = { ...s.currentOptions, ...overrides };
+      if (!force) {
+        // Best effort: if the check fails, add the downloads anyway.
+        const existing = await api.findExisting(urls, options).catch(() => []);
+        if (existing.length) {
+          set({ duplicates: { urls, existing, overrides } });
+          return;
+        }
+      }
       const presetName = jobPresetName(s, get().presets);
       try {
-        const created = await api.enqueueJobs(urls, { ...s.currentOptions, ...overrides }, presetName);
+        const created = await api.enqueueJobs(urls, options, presetName);
         get().applyJobUpdates(created);
         get().toast("success", `Added ${created.length} item${created.length > 1 ? "s" : ""} to the queue`);
       } catch (e) {
         get().toast("error", errorMessage(e));
       }
+    },
+
+    resolveDuplicates: async (choice) => {
+      const d = get().duplicates;
+      set({ duplicates: null });
+      if (!d || choice === "cancel") return;
+      const seen = new Set(d.existing.map((e) => e.url));
+      const urls = choice === "all" ? d.urls : d.urls.filter((u) => !seen.has(u));
+      if (urls.length) await get().enqueue(urls, d.overrides, true);
+      else get().toast("info", "Nothing added: everything was already downloaded or is in the queue.");
     },
 
     applyJobUpdates: (updated) => {

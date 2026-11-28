@@ -13,6 +13,7 @@ import type {
   HistoryPage,
   InstallProgress,
   HistoryQuery,
+  Existing,
   Job,
   ParsedUrl,
   PlaylistRequest,
@@ -43,6 +44,7 @@ export const api = {
   readAppLog: (maxLines = 500) => call<AppLog>("read_app_log", { maxLines }),
   appPaths: () => call<AppPaths>("app_paths"),
 
+  findExisting: (urls: string[], options: DownloadOptions) => call<Existing[]>("find_existing", { urls, options }),
   enqueueJobs: (urls: string[], options: DownloadOptions, presetName: string | null) =>
     call<Job[]>("enqueue_jobs", { urls, options, presetName }),
   listJobs: () => call<Job[]>("list_jobs"),

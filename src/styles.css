@@ -425,6 +425,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .markdown p { margin: 4px 0; }
 .markdown code { font-size: 12px; background: var(--panel); padding: 1px 4px; border-radius: 4px; }
 .update-body .notice { margin: 0; }
+.duplicate-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 280px; overflow: auto; }
+.duplicate-list li { display: flex; align-items: center; gap: 10px; background: var(--panel2); border-radius: 8px; padding: 9px 12px; }
+.duplicate-list li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.duplicate-list strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duplicate-list small { color: var(--muted); font-size: 12px; }
 .about-version { color: var(--text); }
 @media (max-width: 920px) { .update-text-wrap { display: none; } .update-notice { justify-content: center; padding: 12px; } }
 
