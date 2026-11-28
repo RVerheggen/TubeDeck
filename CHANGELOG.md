@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.6 (2026-11-28)
+## 1.0.0 (2026-11-28)
 
 ### Added
 - Drag links from your browser, or .txt files with links and .url internet shortcuts, anywhere onto the window to add them. Dropping onto the URL box instead fills the links into the box (it lights up while you drag over it), so you can pick a preset before adding them.

@@ -4,7 +4,7 @@ A Windows desktop download manager for [yt-dlp](https://github.com/yt-dlp/yt-dlp
 
 Paste a video, playlist or channel URL, pick a preset, and TubeDeck downloads in parallel with live progress, pause/resume and automatic retries. It sets up yt-dlp, FFmpeg and Deno for you and keeps yt-dlp current.
 
-**Status:** feature-complete for 0.1.0 (milestones M0–M7 in [PLAN.md](PLAN.md)). See [CHANGELOG.md](CHANGELOG.md).
+**Status:** 1.0. Built in milestones M0–M7 ([PLAN.md](PLAN.md)); see [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## Install
 
