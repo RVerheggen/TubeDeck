@@ -3,6 +3,7 @@ import { CloseGuard } from "./components/CloseGuard";
 import { HistoryTable } from "./components/HistoryTable";
 import { LogViewer } from "./components/LogViewer";
 import { AppUpdateDialog } from "./components/AppUpdate";
+import { useTaskbarProgress } from "./lib/taskbar";
 import { DuplicateDialog } from "./components/DuplicateDialog";
 import { PlaylistPicker } from "./components/PlaylistPicker";
 import { PresetList } from "./components/PresetList";
@@ -45,12 +46,14 @@ export default function App() {
   const loadError = useAppStore((s) => s.loadError);
   const settings = useAppStore((s) => s.settings);
   const view = useAppStore((s) => s.view);
+  const jobs = useAppStore((s) => s.jobs);
 
   useEffect(() => {
     void init();
   }, [init]);
 
   useResolvedTheme(settings?.theme);
+  useTaskbarProgress(jobs);
 
   if (!ready) {
     return <div className="splash">Loading TubeDeck…</div>;
