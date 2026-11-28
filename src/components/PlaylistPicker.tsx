@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, errorMessage } from "../lib/api";
 import { formatDuration, isVideoInPlaylist, parseRange } from "../lib/playlist";
 import { jobPresetName } from "../lib/presets";
-import type { ProbeEntry, ProbeResult } from "../lib/types";
+import type { Existing, ProbeEntry, ProbeResult } from "../lib/types";
 import { useAppStore } from "../store/useAppStore";
 import { Toggle } from "./ui";
 
@@ -11,6 +11,11 @@ type State =
   | { phase: "probing" }
   | { phase: "error"; message: string }
   | { phase: "ready"; result: ProbeResult };
+
+function haveTitle(x: Existing): string {
+  if (x.inQueue) return "Already in the queue with the current format";
+  return x.finishedAt ? `Downloaded with the current format on ${new Date(x.finishedAt).toLocaleDateString()}` : "Downloaded with the current format";
+}
 
 /** Inspects the first URL in the picker queue and lets the user choose what to add. */
 export function PlaylistPicker() {
@@ -31,6 +36,8 @@ function Picker({ initialUrl }: { initialUrl: string }) {
   const url = stack[stack.length - 1];
   const [state, setState] = useState<State>({ phase: "probing" });
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  // Items already downloaded with the current format (or in the queue), by URL.
+  const [have, setHave] = useState<Map<string, Existing>>(new Map());
   const [filter, setFilter] = useState("");
   const [range, setRange] = useState("");
   const [subfolder, setSubfolder] = useState(true);
@@ -42,16 +49,24 @@ function Picker({ initialUrl }: { initialUrl: string }) {
     const token = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     let done = false;
     setState({ phase: "probing" });
+    setHave(new Map());
     setFilter("");
     setRange("");
     api
       .probeUrl(url, token, settings.currentOptions.cookiesFromBrowser)
-      .then((result) => {
+      .then(async (result) => {
         done = true;
-        setState({ phase: "ready", result });
         if (result.kind === "playlist") {
-          setSelected(new Set(result.entries.filter((e) => !e.unavailable && !e.isPlaylist).map((e) => e.index)));
+          // Leave out what you already have, so downloading a playlist again only gets new items.
+          const urls = result.entries.flatMap((e) => (e.url && !e.isPlaylist ? [e.url] : []));
+          const existing = await api.findExisting(urls, settings.currentOptions).catch(() => [] as Existing[]);
+          const known = new Map(existing.map((x) => [x.url, x]));
+          setHave(known);
+          setSelected(
+            new Set(result.entries.filter((e) => !e.unavailable && !e.isPlaylist && !(e.url && known.has(e.url))).map((e) => e.index)),
+          );
         }
+        setState({ phase: "ready", result });
       })
       .catch((e) => {
         done = true;
@@ -215,6 +230,15 @@ function Picker({ initialUrl }: { initialUrl: string }) {
               <button className="secondary-button" onClick={() => setVisible(false)}>
                 <Square size={14} /> {q ? "Clear shown" : "None"}
               </button>
+              {have.size > 0 && (
+                <button
+                  className="secondary-button"
+                  onClick={() => setSelected(new Set(selectable.filter((e) => !(e.url && have.has(e.url))).map((e) => e.index)))}
+                  title="Select every item you don't have yet"
+                >
+                  New only
+                </button>
+              )}
             </div>
 
             <div className="picker-list" role="listbox" aria-multiselectable="true" aria-label="Playlist items">
@@ -239,6 +263,11 @@ function Picker({ initialUrl }: { initialUrl: string }) {
                     <span className="picker-name" title={e.title}>
                       {e.title}
                       {e.unavailable && <em> · unavailable</em>}
+                      {e.url && have.has(e.url) && (
+                        <span className="have-badge" title={haveTitle(have.get(e.url)!)}>
+                          {have.get(e.url)!.inQueue ? "In queue" : "Downloaded"}
+                        </span>
+                      )}
                     </span>
                     {e.isPlaylist ? (
                       <button
@@ -270,6 +299,7 @@ function Picker({ initialUrl }: { initialUrl: string }) {
             <footer className="modal-actions picker-foot">
               <span className="muted small">
                 {chosen.length} of {selectable.length} selected{totalSeconds > 0 ? ` · ${formatDuration(totalSeconds)}` : ""}
+                {have.size > 0 && ` · ${have.size} you already have`}
               </span>
               {isVideoInPlaylist(initialUrl) && stack.length === 1 && (
                 <button className="secondary-button" onClick={() => addSingle(initialUrl)} disabled={adding}>
