@@ -44,6 +44,7 @@ export function AddUrlPanel() {
   const presets = useAppStore((s) => s.presets);
   const applyPreset = useAppStore((s) => s.applyPreset);
   const [busy, setBusy] = useState(false);
+  const dropInBox = useAppStore((s) => s.dropTarget === "box");
   const clipboard = useClipboardLinks(settings.suggestClipboard, draft);
 
   // When the options were changed after applying a preset (for example Audio MP3, then
@@ -94,19 +95,22 @@ export function AddUrlPanel() {
       icon={<Link2 size={17} />}
       actions={<span className="pill">{lineCount ? `${lineCount} URL${lineCount > 1 ? "s" : ""}` : "Videos & playlists"}</span>}
     >
-      <textarea
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-            e.preventDefault();
-            void add();
-          }
-        }}
-        placeholder={"Paste one or more video or playlist URLs, one per line\nhttps://www.youtube.com/watch?v=…"}
-        spellCheck={false}
-        aria-label="URLs to download"
-      />
+      <div className={`url-box${dropInBox ? " drop-here" : ""}`}>
+        <textarea
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              void add();
+            }
+          }}
+          placeholder={"Paste one or more video or playlist URLs, one per line\nhttps://www.youtube.com/watch?v=…"}
+          spellCheck={false}
+          aria-label="URLs to download"
+        />
+        {dropInBox && <div className="url-box-hint">Drop to put the link here, then choose a preset and add it</div>}
+      </div>
       {clipboard.links.length > 0 && (
         <div className="clipboard-suggestion" role="status">
           <ClipboardPaste size={15} />

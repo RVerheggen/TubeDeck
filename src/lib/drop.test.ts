@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLinkFile, linksFromDrop, urlFileLink } from "./drop";
+import { appendLinks, isLinkFile, linksFromDrop, urlFileLink } from "./drop";
 
 describe("dropped links", () => {
   it("reads links dragged from a browser", () => {
@@ -23,5 +23,12 @@ describe("dropped links", () => {
     expect(isLinkFile("links.TXT")).toBe(true);
     expect(isLinkFile("Video.url")).toBe(true);
     expect(isLinkFile("movie.mp4")).toBe(false);
+  });
+
+  it("fills links into the URL box on their own lines", () => {
+    expect(appendLinks("", ["https://youtu.be/a"])).toBe("https://youtu.be/a\n");
+    expect(appendLinks("https://youtu.be/a", ["https://youtu.be/a", "https://youtu.be/b"])).toBe("https://youtu.be/a\nhttps://youtu.be/b\n");
+    // Already in the box: unchanged apart from trailing whitespace.
+    expect(appendLinks("https://youtu.be/a\n", ["https://youtu.be/a"])).toBe("https://youtu.be/a");
   });
 });

@@ -5,7 +5,7 @@ import { LogViewer } from "./components/LogViewer";
 import { AppUpdateDialog } from "./components/AppUpdate";
 import { useDoneNotification } from "./lib/notify";
 import { useTaskbarProgress } from "./lib/taskbar";
-import { useDropLinks } from "./lib/drop";
+import { appendLinks, type DropTarget, useDropLinks } from "./lib/drop";
 import { DuplicateDialog } from "./components/DuplicateDialog";
 import { PlaylistPicker } from "./components/PlaylistPicker";
 import { PresetList } from "./components/PresetList";
@@ -62,6 +62,23 @@ async function onDroppedLinks(links: string[], skipped: string[]) {
   }
 }
 
+/** Links dropped onto the URL box go into the box, so you can check them before adding. */
+function onDroppedIntoBox(links: string[], skipped: string[]) {
+  const { toast, setUrlDraft, urlDraft } = useAppStore.getState();
+  if (links.length === 0) {
+    toast("error", skipped.length ? `No links found. TubeDeck reads links from .txt and .url files, not ${skipped[0]}.` : "No links found in what you dropped.");
+    return;
+  }
+  setUrlDraft(appendLinks(urlDraft, links));
+  document.querySelector<HTMLTextAreaElement>('textarea[aria-label="URLs to download"]')?.focus();
+}
+
+function setDropTarget(dropTarget: DropTarget) {
+  if (useAppStore.getState().dropTarget !== dropTarget) useAppStore.setState({ dropTarget });
+}
+
+const dropHandlers = { add: onDroppedLinks, intoBox: onDroppedIntoBox, setTarget: setDropTarget };
+
 export default function App() {
   const init = useAppStore((s) => s.init);
   const ready = useAppStore((s) => s.ready);
@@ -77,7 +94,8 @@ export default function App() {
   useResolvedTheme(settings?.theme);
   useTaskbarProgress(jobs);
   useDoneNotification(jobs, settings?.notifyWhenDone ?? true);
-  const dragOver = useDropLinks(onDroppedLinks);
+  useDropLinks(dropHandlers);
+  const dropTarget = useAppStore((s) => s.dropTarget);
 
   if (!ready) {
     return <div className="splash">Loading TubeDeck…</div>;
@@ -111,12 +129,12 @@ export default function App() {
       <PlaylistPicker />
       <AppUpdateDialog />
       <DuplicateDialog />
-      {dragOver && (
+      {dropTarget === "window" && (
         <div className="drop-overlay" aria-hidden="true">
           <div>
             <Link2 size={28} />
-            <strong>Drop to add</strong>
-            <span>Links, or .txt and .url files with links</span>
+            <strong>Drop to add to the queue</strong>
+            <span>Links, or .txt and .url files with links. Drop on the URL box to only fill it in.</span>
           </div>
         </div>
       )}

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { api, errorMessage, onEngineEvents, onJobEvents } from "../lib/api";
+import type { DropTarget } from "../lib/drop";
 import { looksLikePlaylist } from "../lib/playlist";
 import { jobPresetName, sameOptions } from "../lib/presets";
 import { afterUpdate, appVersion, checkAppUpdate, installAppUpdate, type AppUpdateInfo } from "../lib/appUpdate";
@@ -47,6 +48,8 @@ interface AppState {
   appUpdateDialog: boolean;
   jobs: Job[];
   toasts: Toast[];
+  /** Where a link being dragged over the window would land (overlay / URL box highlight). */
+  dropTarget: DropTarget;
   /** URLs being added that were downloaded before (or are queued) with the same format. */
   duplicates: { urls: string[]; existing: Existing[]; overrides?: Partial<DownloadOptions> } | null;
 
@@ -148,6 +151,7 @@ export const useAppStore = create<AppState>((set, get) => {
     jobs: [],
     toasts: [],
     duplicates: null,
+    dropTarget: null,
 
     init: async () => {
       // React StrictMode runs effects twice in development; subscribe only once.
