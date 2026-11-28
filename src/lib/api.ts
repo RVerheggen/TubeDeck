@@ -133,6 +133,12 @@ export async function pickFolder(defaultPath?: string): Promise<string | null> {
   return typeof result === "string" ? result : null;
 }
 
+/** Open a downloaded file with its default app. */
+export async function openFile(path: string): Promise<void> {
+  if (!inDesktop) return;
+  await invoke("open_file", { path });
+}
+
 /** Open an http(s) link in the default browser. */
 export async function openExternal(url: string): Promise<void> {
   if (!inDesktop) {

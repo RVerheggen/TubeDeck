@@ -1,6 +1,6 @@
-import { FileText, Film, FolderOpen, GripVertical, Music, Pause, Play, RotateCcw, Square, X } from "lucide-react";
+import { CirclePlay, FileText, Film, FolderOpen, GripVertical, Music, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { api, errorMessage, inDesktop, revealInExplorer } from "../lib/api";
+import { api, errorMessage, inDesktop, openFile, revealInExplorer } from "../lib/api";
 import { formatBytes, formatEta, formatSpeed, shortUrl } from "../lib/format";
 import type { Job, JobStatus } from "../lib/types";
 import { useAppStore } from "../store/useAppStore";
@@ -172,6 +172,16 @@ export function DownloadCard({ job }: { job: Job }) {
           {job.errorHint && (job.status === "failed" || retryIn != null) && <div className="error-hint">{job.errorHint}</div>}
         </div>
         <div className="card-actions">
+          {job.status === "completed" && job.outputPath && inDesktop && (
+            <button
+              className="icon-button"
+              title="Open file"
+              aria-label="Open file"
+              onClick={() => openFile(job.outputPath!).catch((e) => toast("error", errorMessage(e)))}
+            >
+              <CirclePlay size={15} />
+            </button>
+          )}
           {job.status === "completed" && job.outputPath && inDesktop && (
             <button
               className="icon-button"

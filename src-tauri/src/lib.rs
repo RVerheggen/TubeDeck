@@ -139,6 +139,7 @@ pub fn run() {
             commands::reveal_path,
             commands::app_changelog,
             commands::find_existing,
+            commands::open_file,
         ])
         .build(tauri::generate_context!())
         .expect("error while building TubeDeck");

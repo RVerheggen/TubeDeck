@@ -1,6 +1,6 @@
-import { FileText, Film, FolderOpen, History, Music, RotateCw, Trash2 } from "lucide-react";
+import { CirclePlay, FileText, Film, FolderOpen, History, Music, RotateCw, Trash2 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { api, errorMessage, inDesktop, revealInExplorer } from "../lib/api";
+import { api, errorMessage, inDesktop, openFile, revealInExplorer } from "../lib/api";
 import { formatBytes, formatTime, shortUrl } from "../lib/format";
 import type { HistoryQuery, Job } from "../lib/types";
 import { useAppStore } from "../store/useAppStore";
@@ -144,6 +144,11 @@ export function HistoryTable() {
                     <td>{j.presetName ?? "Custom"}</td>
                     <td>{formatTime(j.finishedAt ?? j.createdAt)}</td>
                     <td className="row-actions">
+                      {j.status === "completed" && j.outputPath && inDesktop && (
+                        <button className="icon-button" title="Open file" aria-label="Open file" onClick={() => openFile(j.outputPath!).catch((e) => toast("error", errorMessage(e)))}>
+                          <CirclePlay size={14} />
+                        </button>
+                      )}
                       {j.status === "completed" && j.outputPath && inDesktop && (
                         <button className="icon-button" title="Show in Explorer" aria-label="Show in Explorer" onClick={() => revealInExplorer(j.outputPath!).catch(() => toast("error", "The file is no longer there."))}>
                           <FolderOpen size={14} />

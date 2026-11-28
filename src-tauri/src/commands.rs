@@ -719,6 +719,19 @@ fn matches_mangled(pattern: &str, name: &str) -> bool {
             .all(|(a, b)| *a == char::REPLACEMENT_CHARACTER || a == b)
 }
 
+/// Open a downloaded file with its default app (also when stored under a garbled name).
+#[tauri::command]
+pub fn open_file(path: String) -> Result<(), String> {
+    match reveal_target(Path::new(&path)) {
+        Some(RevealTarget::File(p)) if p.is_file() => {
+            tauri_plugin_opener::open_path(p, None::<&str>).map_err(|e| e.to_string())
+        }
+        _ => {
+            Err("The file was moved or deleted. Use Show in Explorer to look in its folder.".into())
+        }
+    }
+}
+
 /// Show a downloaded file in Explorer, or its folder when the file is gone.
 #[tauri::command]
 pub fn reveal_path(path: String) -> Result<(), String> {
