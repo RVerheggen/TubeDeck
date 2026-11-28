@@ -88,6 +88,7 @@ let settings: Settings = {
   maxConcurrent: 3,
   autoRetry: 3,
   resumeOnStartup: true,
+  notifyWhenDone: true,
   ytdlpChannel: "stable",
   autoUpdate: true,
   lastUpdateCheck: 0,

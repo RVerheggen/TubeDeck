@@ -188,6 +188,14 @@ export function SettingsView() {
               onChange={(resumeOnStartup) => update({ resumeOnStartup })}
             />
           </div>
+          <div className="field wide">
+            <Toggle
+              label="Notify me when downloads are done"
+              hint="A Windows notification when the queue is finished, if TubeDeck isn't the active window."
+              checked={settings.notifyWhenDone}
+              onChange={(notifyWhenDone) => update({ notifyWhenDone })}
+            />
+          </div>
           <Field label="Default download folder" wide>
             <div className="input-with-button">
               <input

@@ -23,6 +23,8 @@ pub struct Settings {
     pub auto_retry: u32,
     /// Resume downloads that were running or queued when TubeDeck closed.
     pub resume_on_startup: bool,
+    /// Windows notification when all downloads are done (while TubeDeck isn't focused).
+    pub notify_when_done: bool,
     /// Release channel for the managed yt-dlp.
     pub ytdlp_channel: Channel,
     /// Check daily and update the managed yt-dlp automatically.
@@ -49,6 +51,7 @@ impl Default for Settings {
             max_concurrent: 3,
             auto_retry: 3,
             resume_on_startup: true,
+            notify_when_done: true,
             ytdlp_channel: Channel::Stable,
             auto_update: true,
             last_update_check: 0,

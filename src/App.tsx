@@ -3,6 +3,7 @@ import { CloseGuard } from "./components/CloseGuard";
 import { HistoryTable } from "./components/HistoryTable";
 import { LogViewer } from "./components/LogViewer";
 import { AppUpdateDialog } from "./components/AppUpdate";
+import { useDoneNotification } from "./lib/notify";
 import { useTaskbarProgress } from "./lib/taskbar";
 import { DuplicateDialog } from "./components/DuplicateDialog";
 import { PlaylistPicker } from "./components/PlaylistPicker";
@@ -54,6 +55,7 @@ export default function App() {
 
   useResolvedTheme(settings?.theme);
   useTaskbarProgress(jobs);
+  useDoneNotification(jobs, settings?.notifyWhenDone ?? true);
 
   if (!ready) {
     return <div className="splash">Loading TubeDeck…</div>;

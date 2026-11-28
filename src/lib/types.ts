@@ -43,6 +43,7 @@ export interface Settings {
   maxConcurrent: number;
   autoRetry: number;
   resumeOnStartup: boolean;
+  notifyWhenDone: boolean;
   ytdlpChannel: Channel;
   autoUpdate: boolean;
   lastUpdateCheck: number;
