@@ -46,9 +46,33 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-/** Sections newer than `installed`, up to and including `available`, newest first. */
+/**
+ * "### " headings for changes that matter to developers only (how releases are built and
+ * so on). They stay in CHANGELOG.md but are left out of the update dialog and the release
+ * page. Keep in sync with .github/scripts/release-notes.sh.
+ */
+export const DEVELOPER_HEADINGS = ["Releases", "Development", "Internal"];
+
+/** `body` without its developer-only "### " subsections. */
+export function userFacing(body: string): string {
+  const out: string[] = [];
+  let skip = false;
+  for (const line of body.split(/\r?\n/)) {
+    const h = /^###\s+(.+?)\s*$/.exec(line);
+    if (h) skip = DEVELOPER_HEADINGS.some((d) => d.toLowerCase() === h[1].toLowerCase());
+    if (!skip) out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/**
+ * Sections newer than `installed`, up to and including `available`, newest first, with
+ * developer-only parts removed (versions with nothing left are skipped).
+ */
 export function changesSince(markdown: string, installed: string, available: string): ChangelogSection[] {
   return parseChangelog(markdown)
     .filter((s) => compareVersions(s.version, installed) > 0 && compareVersions(s.version, available) <= 0)
+    .map((s) => ({ ...s, body: userFacing(s.body) }))
+    .filter((s) => s.body !== "")
     .sort((a, b) => compareVersions(b.version, a.version));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changesSince, compareVersions, parseChangelog } from "./changelog";
+import { changesSince, compareVersions, parseChangelog, userFacing } from "./changelog";
 
 const md = `# Changelog
 
@@ -50,5 +50,14 @@ describe("changelog", () => {
 
   it("handles Windows line endings", () => {
     expect(parseChangelog(md.replace(/\n/g, "\r\n"))[1].body).toBe("### Fixed\n- Preset list.");
+  });
+
+  it("leaves developer-only sections out of the update dialog", () => {
+    const md = "## 1.0.1 (2026-12-02)\n\n### Releases\n- Faster CI.\n\n## 1.0.0 (2026-11-28)\n\n### Added\n- Drag and drop.\n\n### Releases\n- Only Run workflow.\n\n### Fixed\n- History.\n";
+    expect(userFacing("### Added\n- A\n\n### Releases\n- R\n\n### Fixed\n- F")).toBe("### Added\n- A\n\n### Fixed\n- F");
+    // 1.0.1 only had developer changes, so it isn't listed at all.
+    const s = changesSince(md, "0.1.5", "1.0.1");
+    expect(s.map((x) => x.version)).toEqual(["1.0.0"]);
+    expect(s[0].body).toBe("### Added\n- Drag and drop.\n\n### Fixed\n- History.");
   });
 });

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- The update dialog leaves out changes that only concern how TubeDeck is built and released; the full changelog still lists them.
+
 ## 1.0.0 (2026-11-28)
 
 ### Added

@@ -21,12 +21,18 @@ section=$(awk -v v="$version" '
   echo "::error::CHANGELOG.md has no \"## ${version} (date)\" section. Add the changes for this version first." >&2
   exit 1
 }
+# Developer-only subsections (### Releases, Development, Internal) stay in CHANGELOG.md
+# but aren't for the release page. Keep in sync with DEVELOPER_HEADINGS in
+# src/lib/changelog.ts, which hides them in the app's update dialog.
+section=$(printf '%s\n' "$section" | awk '
+  /^### / { h = tolower(substr($0, 5)); sub(/[ \t\r]+$/, "", h); skip = (h == "releases" || h == "development" || h == "internal") }
+  !skip { print }' | cat -s)
 # Trim leading and trailing blank lines.
 section=$(printf '%s\n' "$section" | sed -e '/./,$!d')
 section="${section%"${section##*[![:space:]]}"}"
 
 if [[ -z "$section" ]]; then
-  echo "::error::The ${version} section of CHANGELOG.md is empty." >&2
+  echo "::error::The ${version} section of CHANGELOG.md has no changes for users (only developer sections, or empty)." >&2
   exit 1
 fi
 $check_only && exit 0
