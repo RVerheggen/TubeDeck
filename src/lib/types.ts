@@ -44,6 +44,7 @@ export interface Settings {
   autoRetry: number;
   resumeOnStartup: boolean;
   notifyWhenDone: boolean;
+  suggestClipboard: boolean;
   ytdlpChannel: Channel;
   autoUpdate: boolean;
   lastUpdateCheck: number;

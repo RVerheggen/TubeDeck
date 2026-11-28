@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { api, errorMessage, onEngineEvents, onJobEvents } from "../lib/api";
+import { looksLikePlaylist } from "../lib/playlist";
 import { jobPresetName, sameOptions } from "../lib/presets";
 import { afterUpdate, appVersion, checkAppUpdate, installAppUpdate, type AppUpdateInfo } from "../lib/appUpdate";
 import type {
@@ -10,6 +11,7 @@ import type {
   EngineStatus,
   Existing,
   Job,
+  ParsedUrl,
   Preset,
   Settings,
   ViewId,
@@ -63,6 +65,11 @@ interface AppState {
   /** Answer the "already downloaded" question. */
   resolveDuplicates: (choice: "skip" | "all" | "cancel") => Promise<void>;
   openPicker: (urls: string[]) => void;
+  /**
+   * Add the URLs in `text`: playlists open the picker (unless "Single video only"), the
+   * rest are queued. `pickAll` opens the picker for every URL. Returns the invalid lines.
+   */
+  submitUrls: (text: string, pickAll?: boolean) => Promise<ParsedUrl[]>;
   install: (component: Component) => Promise<void>;
   checkUpdates: () => Promise<void>;
   checkAppUpdate: (silent?: boolean) => Promise<void>;
@@ -226,6 +233,17 @@ export const useAppStore = create<AppState>((set, get) => {
     setAppUpdateDialog: (appUpdateDialog) => set({ appUpdateDialog }),
 
     openPicker: (urls) => set({ pickerUrls: [...get().pickerUrls, ...urls] }),
+
+    submitUrls: async (text, pickAll = false) => {
+      const parsed = await api.parseUrls(text);
+      const valid = parsed.filter((p) => !p.error).map((p) => p.url);
+      const noPlaylist = get().settings?.currentOptions.noPlaylist ?? false;
+      const toPick = pickAll ? valid : noPlaylist ? [] : valid.filter(looksLikePlaylist);
+      const direct = valid.filter((u) => !toPick.includes(u));
+      if (direct.length) await get().enqueue(direct);
+      if (toPick.length) get().openPicker(toPick);
+      return parsed.filter((p) => p.error);
+    },
     nextPicker: () => set({ pickerUrls: get().pickerUrls.slice(1) }),
 
     updateSettings: (patch) => {

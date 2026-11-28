@@ -25,6 +25,8 @@ pub struct Settings {
     pub resume_on_startup: bool,
     /// Windows notification when all downloads are done (while TubeDeck isn't focused).
     pub notify_when_done: bool,
+    /// Offer to add a link found on the clipboard when TubeDeck gets focus.
+    pub suggest_clipboard: bool,
     /// Release channel for the managed yt-dlp.
     pub ytdlp_channel: Channel,
     /// Check daily and update the managed yt-dlp automatically.
@@ -52,6 +54,7 @@ impl Default for Settings {
             auto_retry: 3,
             resume_on_startup: true,
             notify_when_done: true,
+            suggest_clipboard: true,
             ytdlp_channel: Channel::Stable,
             auto_update: true,
             last_update_check: 0,

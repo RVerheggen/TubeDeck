@@ -425,6 +425,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .markdown p { margin: 4px 0; }
 .markdown code { font-size: 12px; background: var(--panel); padding: 1px 4px; border-radius: 4px; }
 .update-body .notice { margin: 0; }
+.clipboard-suggestion { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 7px 8px 7px 12px; border-radius: 8px; background: var(--accent-soft); font-size: 13px; }
+.clipboard-suggestion > svg { color: var(--accent); flex: none; }
+.clipboard-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clipboard-suggestion .secondary-button { padding: 5px 10px; font-size: 12.5px; }
 .duplicate-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 280px; overflow: auto; }
 .duplicate-list li { display: flex; align-items: center; gap: 10px; background: var(--panel2); border-radius: 8px; padding: 9px 12px; }
 .duplicate-list li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }

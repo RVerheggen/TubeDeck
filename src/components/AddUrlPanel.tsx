@@ -1,22 +1,50 @@
-import { Link2, ListChecks, Plus } from "lucide-react";
-import { useState } from "react";
-import { api, errorMessage } from "../lib/api";
-import { useAppStore } from "../store/useAppStore";
-import { looksLikePlaylist } from "../lib/playlist";
+import { ClipboardPaste, Link2, ListChecks, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { errorMessage, readClipboardText } from "../lib/api";
+import { clipboardSuggestion } from "../lib/clipboard";
+import { shortUrl } from "../lib/format";
 import { presetState } from "../lib/presets";
 import { optionsSummary } from "../lib/summary";
+import type { ParsedUrl } from "../lib/types";
+import { useAppStore } from "../store/useAppStore";
 import { Panel } from "./ui";
+
+// Clipboard text that was already suggested and then added or dismissed (kept across views).
+let handledClipboard: string | null = null;
+
+/** Links on the clipboard, checked when TubeDeck gets focus (never in the background). */
+function useClipboardLinks(enabled: boolean, draft: string) {
+  const [clip, setClip] = useState<{ text: string; links: string[] } | null>(null);
+  const check = useCallback(async () => {
+    if (!enabled) return setClip(null);
+    const text = await readClipboardText().catch(() => "");
+    const links = clipboardSuggestion(text, useAppStore.getState().urlDraft, handledClipboard);
+    setClip(links.length ? { text, links } : null);
+  }, [enabled]);
+  useEffect(() => {
+    void check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [check]);
+  // Hide links once they were typed or pasted into the box.
+  const links = clip ? clipboardSuggestion(clip.text, draft, handledClipboard) : [];
+  const done = () => {
+    if (clip) handledClipboard = clip.text;
+    setClip(null);
+  };
+  return { links, done };
+}
 
 export function AddUrlPanel() {
   const draft = useAppStore((s) => s.urlDraft);
   const setDraft = useAppStore((s) => s.setUrlDraft);
-  const enqueue = useAppStore((s) => s.enqueue);
+  const submitUrls = useAppStore((s) => s.submitUrls);
   const toast = useAppStore((s) => s.toast);
   const settings = useAppStore((s) => s.settings!);
   const presets = useAppStore((s) => s.presets);
   const applyPreset = useAppStore((s) => s.applyPreset);
-  const openPicker = useAppStore((s) => s.openPicker);
   const [busy, setBusy] = useState(false);
+  const clipboard = useClipboardLinks(settings.suggestClipboard, draft);
 
   // When the options were changed after applying a preset (for example Audio MP3, then
   // "Video" in Configure), show "Custom" so the list doesn't claim the preset is in use and
@@ -25,24 +53,33 @@ export function AddUrlPanel() {
 
   const lineCount = draft.split(/\s+/).filter(Boolean).length;
 
+  const reportInvalid = (invalid: ParsedUrl[]) =>
+    toast("error", `${invalid.length} invalid URL${invalid.length > 1 ? "s" : ""} kept in the box: ${invalid[0].error}`);
+
   /** `pickAll`: open the picker for every URL instead of only playlist-looking ones. */
   const add = async (pickAll = false) => {
     if (!draft.trim() || busy) return;
     setBusy(true);
     try {
-      const parsed = await api.parseUrls(draft);
-      const valid = parsed.filter((p) => !p.error).map((p) => p.url);
-      const invalid = parsed.filter((p) => p.error);
-      // Playlists go through the picker unless the user asked for single videos only.
-      const toPick = pickAll ? valid : settings.currentOptions.noPlaylist ? [] : valid.filter(looksLikePlaylist);
-      const direct = valid.filter((u) => !toPick.includes(u));
-      if (direct.length) await enqueue(direct);
-      if (toPick.length) openPicker(toPick);
+      const invalid = await submitUrls(draft, pickAll);
+      setDraft(invalid.map((p) => p.url).join("\n"));
+      if (invalid.length) reportInvalid(invalid);
+    } catch (e) {
+      toast("error", errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addCopied = async () => {
+    const links = clipboard.links;
+    clipboard.done();
+    setBusy(true);
+    try {
+      const invalid = await submitUrls(links.join("\n"));
       if (invalid.length) {
-        setDraft(invalid.map((p) => p.url).join("\n"));
-        toast("error", `${invalid.length} invalid URL${invalid.length > 1 ? "s" : ""} kept in the box: ${invalid[0].error}`);
-      } else {
-        setDraft("");
+        setDraft([draft.trim(), ...invalid.map((p) => p.url)].filter(Boolean).join("\n"));
+        reportInvalid(invalid);
       }
     } catch (e) {
       toast("error", errorMessage(e));
@@ -70,6 +107,24 @@ export function AddUrlPanel() {
         spellCheck={false}
         aria-label="URLs to download"
       />
+      {clipboard.links.length > 0 && (
+        <div className="clipboard-suggestion" role="status">
+          <ClipboardPaste size={15} />
+          <span className="clipboard-text">
+            Copied link{clipboard.links.length > 1 ? "s" : ""}:{" "}
+            <strong title={clipboard.links.join("\n")}>
+              {shortUrl(clipboard.links[0])}
+              {clipboard.links.length > 1 ? ` +${clipboard.links.length - 1} more` : ""}
+            </strong>
+          </span>
+          <button className="secondary-button" onClick={() => void addCopied()} disabled={busy}>
+            <Plus size={14} /> Add {clipboard.links.length > 1 ? `all ${clipboard.links.length}` : "it"}
+          </button>
+          <button className="icon-button" title="Dismiss" aria-label="Dismiss copied link" onClick={clipboard.done}>
+            <X size={14} />
+          </button>
+        </div>
+      )}
       <div className="add-footer">
         <div className="quick-settings">
           <select

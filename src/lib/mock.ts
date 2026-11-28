@@ -89,6 +89,7 @@ let settings: Settings = {
   autoRetry: 3,
   resumeOnStartup: true,
   notifyWhenDone: true,
+  suggestClipboard: true,
   ytdlpChannel: "stable",
   autoUpdate: true,
   lastUpdateCheck: 0,

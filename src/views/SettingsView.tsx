@@ -196,6 +196,14 @@ export function SettingsView() {
               onChange={(notifyWhenDone) => update({ notifyWhenDone })}
             />
           </div>
+          <div className="field wide">
+            <Toggle
+              label="Suggest copied links"
+              hint="When you switch to TubeDeck with a link on the clipboard, offer to add it. The clipboard is only read at that moment, never in the background."
+              checked={settings.suggestClipboard}
+              onChange={(suggestClipboard) => update({ suggestClipboard })}
+            />
+          </div>
           <Field label="Default download folder" wide>
             <div className="input-with-button">
               <input

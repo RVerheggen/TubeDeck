@@ -117,6 +117,13 @@ export async function onJobEvents(handlers: {
   return () => offs.forEach((off) => off());
 }
 
+/** Text on the clipboard (desktop app only; the browser preview has a sample link). */
+export async function readClipboardText(): Promise<string> {
+  if (!inDesktop) return "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+  const { readText } = await import("@tauri-apps/plugin-clipboard-manager");
+  return (await readText().catch(() => "")) ?? "";
+}
+
 export async function copyText(text: string): Promise<void> {
   if (inDesktop) {
     const { writeText } = await import("@tauri-apps/plugin-clipboard-manager");
