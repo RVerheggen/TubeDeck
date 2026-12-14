@@ -220,7 +220,14 @@ textarea, select, input:not([type=range]):not([type=checkbox]) {
   font-size: 12.5px;
 }
 textarea { resize: vertical; min-height: 82px; line-height: 1.5; }
+/* Fields show focus with their own border plus a soft glow, not the general focus outline
+   too (Chromium draws that on clicked dropdowns as well, which looked like a double border).
+   Sliders and checkboxes have no border, so they keep the outline. */
 textarea:focus, select:focus, input:focus { border-color: var(--accent); }
+textarea:focus-visible, select:focus-visible, input:not([type=range]):not([type=checkbox]):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
 select:disabled, input:disabled { opacity: .5; }
 select.compact, input.compact { width: auto; padding: 7px 10px; font-size: 12px; }
