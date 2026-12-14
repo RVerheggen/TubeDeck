@@ -1,4 +1,4 @@
-import { ArrowUpCircle, CloudDownload, Cpu, FolderOpen, Info, Monitor, Moon, RefreshCw, Settings as SettingsIcon, Sun } from "lucide-react";
+import { ArrowUpCircle, CloudDownload, Cpu, FolderOpen, Info, LoaderCircle, Monitor, Moon, RefreshCw, Settings as SettingsIcon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, inDesktop, pickFolder, revealInExplorer } from "../lib/api";
 import { formatBytes, formatTime } from "../lib/format";
@@ -226,7 +226,9 @@ export function SettingsView() {
         actions={
           <>
             <button className="secondary-button" onClick={() => checkUpdates()} disabled={checking}>
-              <CloudDownload size={15} className={checking ? "spin" : ""} /> Check for updates
+              {/* A spinning cloud looks odd; show the usual loading circle while checking. */}
+              {checking ? <LoaderCircle size={15} className="spin" /> : <CloudDownload size={15} />}
+              {checking ? "Checking…" : "Check for updates"}
             </button>
             <button className="secondary-button" onClick={() => refreshEngine()} disabled={loading}>
               <RefreshCw size={15} className={loading ? "spin" : ""} /> Re-check
