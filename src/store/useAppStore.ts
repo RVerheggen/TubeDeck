@@ -3,6 +3,7 @@ import { api, errorMessage, onEngineEvents, onJobEvents } from "../lib/api";
 import type { DropTarget } from "../lib/drop";
 import { looksLikePlaylist } from "../lib/playlist";
 import { jobPresetName, sameOptions } from "../lib/presets";
+import { updateSummary } from "../lib/updates";
 import { afterUpdate, appVersion, checkAppUpdate, installAppUpdate, type AppUpdateInfo } from "../lib/appUpdate";
 import type {
   Component,
@@ -74,7 +75,8 @@ interface AppState {
    */
   submitUrls: (text: string, pickAll?: boolean) => Promise<ParsedUrl[]>;
   install: (component: Component) => Promise<void>;
-  checkUpdates: () => Promise<void>;
+  /** Check yt-dlp/FFmpeg/Deno for updates; `announce` shows the result as a message. */
+  checkUpdates: (announce?: boolean) => Promise<void>;
   checkAppUpdate: (silent?: boolean) => Promise<void>;
   installAppUpdate: () => Promise<void>;
   setAppUpdateDialog: (open: boolean) => void;
@@ -200,10 +202,15 @@ export const useAppStore = create<AppState>((set, get) => {
       }
     },
 
-    checkUpdates: async () => {
+    checkUpdates: async (announce = false) => {
       set({ checkingUpdates: true });
       try {
-        set({ updates: await api.checkUpdates() });
+        const updates = await api.checkUpdates();
+        set({ updates });
+        if (announce) {
+          const { kind, message } = updateSummary(updates);
+          get().toast(kind, message);
+        }
       } catch (e) {
         get().toast("error", `Update check failed: ${errorMessage(e)}`);
       } finally {

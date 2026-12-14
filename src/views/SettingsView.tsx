@@ -225,7 +225,7 @@ export function SettingsView() {
         icon={<Cpu size={17} />}
         actions={
           <>
-            <button className="secondary-button" onClick={() => checkUpdates()} disabled={checking}>
+            <button className="secondary-button" onClick={() => checkUpdates(true)} disabled={checking}>
               {/* A spinning cloud looks odd; show the usual loading circle while checking. */}
               {checking ? <LoaderCircle size={15} className="spin" /> : <CloudDownload size={15} />}
               {checking ? "Checking…" : "Check for updates"}
