@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-14)
 
 ### Changed
 - Settings → Engine → Check for updates shows a spinning circle and "Checking…" while it works, instead of spinning its cloud icon.
