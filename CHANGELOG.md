@@ -6,6 +6,7 @@
 - Settings → Engine → Check for updates shows a spinning circle and "Checking…" while it works, instead of spinning its cloud icon.
 - Check for updates now says what it found ("Everything is up to date", which part has an update, or why it couldn't check) instead of only changing the small text under each part.
 - Text fields and dropdowns show a single highlighted border when selected, instead of a double border.
+- Dropdown lists match the app's style: rounded panel, app colours in light and dark mode, and a checkmark on the chosen item.
 - The update dialog leaves out changes that only concern how TubeDeck is built and released; the full changelog still lists them.
 
 ## 1.0.0 (2026-11-28)
